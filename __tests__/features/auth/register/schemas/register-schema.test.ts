@@ -2,8 +2,10 @@ import { registerSchema } from "@/features/auth/register/schemas/register-schema
 
 describe("registerSchema", () => {
   const valid = {
+    firstName: "Ada",
+    lastName: "Okafor",
     email: "ada@openpay.test",
-    password: "password1",
+    password: "Str0ng!TestPassword",
     acceptedTerms: true,
   };
 

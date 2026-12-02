@@ -1,8 +1,8 @@
 # OpenPay
 
-OpenPay is a frontend-only digital banking portfolio application. It demonstrates authentication, account overview, multi-currency transfers, transaction history and details, profile settings, support workflows, responsive navigation, and light/dark themes using typed mock services.
+OpenPay is a digital banking portfolio frontend. Registration and login use the external OpenPay API. Banking workflows use typed demo services.
 
-The project does not contain a backend or process real payments. Browser storage is used only to make the demo session and ledger feel realistic.
+The project does not contain a backend or process real payments. Browser storage keeps the demo ledger and UI preferences.
 
 ## Technology
 
@@ -19,12 +19,12 @@ Requirements: Node.js 20 or newer and npm.
 
 ```bash
 npm install
-npm run dev
+npm run dev -- --port 3100
 ```
 
-Open `http://localhost:3000`. The demo accepts any valid email with password `OpenPay!234`. Send Money accepts any four-digit PIN; this is demo behavior and is not a security model.
+Run the API from `openpaybackredo/fitech-api` using its README. The API defaults to port 3000 and serves `/v1` endpoints. Open http://localhost:3100 for the frontend. Register an account before logging in.
 
-No environment variables are currently required.
+Set `OPENPAY_API_URL` to the backend origin in `.env.local` to use another host or port. Set it before `npm run build` in deployment because Next.js generates rewrites at build time.
 
 ## Commands
 
@@ -45,7 +45,7 @@ The primary product routes are `/`, `/transfers`, `/transactions`, `/transaction
 
 ## Architecture
 
-Routes remain thin and compose feature-owned views from `src/features`. Interactive views call TanStack Query hooks, which call stable service modules; those services currently delegate to typed mocks. Presentation components do not import mock datasets directly. A future backend should replace service implementations while retaining the hooks and UI-facing domain contracts.
+Routes remain thin and compose feature-owned views from `src/features`. Interactive views call TanStack Query hooks, which call stable service modules; Auth services call the external API through same-origin rewrites. Banking services delegate to typed mocks. Presentation components do not import mock datasets directly. A future backend should replace service implementations while retaining the hooks and UI-facing domain contracts.
 
 TanStack Query owns dashboard, transaction, profile, recipient, destination, and support data. Zustand owns only the in-progress transfer draft. The canonical demo account is stored as USD cents; transfers retain their original amount and currency while settlement is calculated separately in USD.
 
@@ -53,10 +53,10 @@ TanStack Query owns dashboard, transaction, profile, recipient, destination, and
 
 ## Demo storage and limitations
 
-- `sessionStorage` holds the demo session, display preference, and versioned ledger for the current tab.
+- `sessionStorage` holds the display preference and versioned demo ledger for the current tab.
 - `localStorage` may retain the remembered login email and theme preference.
-- Logging out clears the demo session and resets the ledger.
-- Authentication, authorization, PIN checks, exchange rates, transfer settlement, and support submissions are simulations. A real backend must independently validate identity, permissions, balances, idempotency, exchange rates, and all transaction inputs.
+- The login response supplies the account identity to an in-memory TanStack Query cache. Reloading the app or reaching the access-token expiry requires signing in again. Sign out clears frontend state. The API has refresh and revocation endpoints. This frontend slice uses login and registration.
+- Password recovery, PIN checks, exchange rates, transfer settlement, and support submissions are demo flows. The client-side route gate controls UI access. Server authorization is required for future banking API calls.
 - Social authentication controls are demonstrative and report that the feature is unavailable.
 
 ## Future API integration

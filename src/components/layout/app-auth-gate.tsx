@@ -1,30 +1,37 @@
 "use client";
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 
-import { hasDemoSession } from "@/features/auth/lib/demo-session";
+import { authSessionOptions } from "@/features/auth/lib/auth-session";
 
-type AppAuthGateProps = {
-  children: ReactNode;
-};
-
-export function AppAuthGate({ children }: AppAuthGateProps) {
+export function AppAuthGate({ children }: { children: ReactNode }) {
   const router = useRouter();
-  const [allowed, setAllowed] = useState(false);
+  const queryClient = useQueryClient();
+  const { data: session } = useQuery(authSessionOptions);
 
   useEffect(() => {
-    if (!hasDemoSession()) {
+    if (!session) {
       router.replace("/login");
       return;
     }
 
-    setAllowed(true);
-  }, [router]);
+    function expireSession() {
+      queryClient.clear();
+      router.replace("/login");
+    }
 
-  if (!allowed) {
-    return null;
-  }
+    const remaining = session.expiresAt - Date.now();
+    if (remaining <= 0) {
+      expireSession();
+      return;
+    }
 
+    const timeout = window.setTimeout(expireSession, remaining);
+    return () => window.clearTimeout(timeout);
+  }, [queryClient, router, session]);
+
+  if (!session) return null;
   return children;
 }

@@ -18,8 +18,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 
-import { setDemoSession } from "@/features/auth/lib/demo-session";
-
 import { useLoginMutation } from "../hooks/use-login-mutation";
 import { LoginError } from "../types/login";
 import {
@@ -68,14 +66,15 @@ export function LoginForm() {
         window.localStorage.removeItem(REMEMBERED_EMAIL_KEY);
       }
 
-      setDemoSession();
-      router.push("/");
+      router.replace("/");
     } catch (error) {
       const message =
         error instanceof LoginError
           ? error.message
           : "Unable to log in. Please try again.";
       setAuthError(message);
+    } finally {
+      loginMutation.reset();
     }
   }
 
@@ -190,7 +189,7 @@ export function LoginForm() {
                   disabled={isSubmitting}
                   onCheckedChange={(checked) => field.onChange(checked === true)}
                 />
-                Remember me
+                Remember my email
               </Label>
             </Field>
           )}
@@ -201,10 +200,6 @@ export function LoginForm() {
           disabled={isSubmitting}
           aria-busy={isSubmitting}
           className="h-12 min-h-12 w-full rounded-lg text-base"
-          onClick={(event) => {
-            event.preventDefault();
-            void form.handleSubmit(onSubmit)();
-          }}
         >
           {isSubmitting ? (
             <>

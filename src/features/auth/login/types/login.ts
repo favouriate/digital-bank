@@ -1,3 +1,5 @@
+import type { User } from "@/types/user";
+
 export type LoginCredentials = {
   email: string;
   password: string;
@@ -5,7 +7,8 @@ export type LoginCredentials = {
 };
 
 export type LoginResult = {
-  userId: string;
+  user: User;
+  expiresAt: number;
 };
 
 export class LoginError extends Error {
