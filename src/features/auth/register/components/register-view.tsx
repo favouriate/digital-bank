@@ -11,7 +11,7 @@ export function RegisterView() {
   const year = new Date().getFullYear();
 
   return (
-    <div className="flex min-h-svh flex-col bg-background lg:h-svh lg:overflow-hidden">
+    <div className="flex min-h-svh flex-col bg-background">
       <div className="flex flex-1 flex-col lg:min-h-0 lg:flex-row">
         <aside className="hidden min-h-0 flex-col justify-between bg-muted px-8 py-8 lg:flex lg:w-1/2 xl:px-14 xl:py-10">
           <AppLogo href="/register" />

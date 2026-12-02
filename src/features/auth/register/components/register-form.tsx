@@ -37,6 +37,8 @@ export function RegisterForm() {
   const form = useForm<RegisterFormValues>({
     resolver: zodResolver(registerSchema),
     defaultValues: {
+      firstName: "",
+      lastName: "",
       email: "",
       password: "",
       acceptedTerms: false,
@@ -55,13 +57,16 @@ export function RegisterForm() {
 
     try {
       await registerMutation.mutateAsync(values);
-      router.push("/login");
+      router.replace("/login");
+      form.reset();
     } catch (error) {
       const message =
         error instanceof RegisterError
           ? error.message
           : "Unable to create your account. Please try again.";
       setAuthError(message);
+    } finally {
+      registerMutation.reset();
     }
   }
 
@@ -91,6 +96,31 @@ export function RegisterForm() {
       ) : null}
 
       <FieldGroup className="gap-5">
+        <div className="grid gap-5 sm:grid-cols-2">
+          {([
+            { name: "firstName", label: "First name", autoComplete: "given-name" },
+            { name: "lastName", label: "Last name", autoComplete: "family-name" },
+          ] as const).map(({ name, label, autoComplete }) => {
+            const error = form.formState.errors[name];
+            const id = `register-${name}`;
+
+            return (
+              <Field key={name} data-invalid={!!error}>
+                <FieldLabel htmlFor={id}>{label}</FieldLabel>
+                <Input
+                  id={id}
+                  autoComplete={autoComplete}
+                  disabled={isSubmitting}
+                  className="h-12 min-h-11 rounded-lg"
+                  aria-invalid={!!error}
+                  aria-describedby={error ? `${id}-error` : undefined}
+                  {...form.register(name)}
+                />
+                <FieldError id={`${id}-error`} errors={[error]} />
+              </Field>
+            );
+          })}
+        </div>
         <Field data-invalid={!!form.formState.errors.email}>
           <FieldLabel htmlFor="register-email">Email</FieldLabel>
           <div className="relative">

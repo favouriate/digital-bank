@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { useQuery } from "@tanstack/react-query";
 
 import { AppLogo } from "@/components/layout/app-logo";
 import { DesktopSidebarTrigger } from "@/components/layout/desktop-sidebar-trigger";
@@ -8,15 +9,15 @@ import { SearchEntry } from "@/components/layout/search-entry";
 import { UserMenu } from "@/components/layout/user-menu";
 import { ThemeToggle } from "@/features/auth/login/components/theme-toggle";
 import { DashboardGreeting } from "@/features/dashboard/components/dashboard-greeting";
-import type { User } from "@/types/user";
+import { authSessionOptions } from "@/features/auth/lib/auth-session";
 
-type AppHeaderProps = {
-  user: User;
-};
-
-export function AppHeader({ user }: AppHeaderProps) {
+export function AppHeader() {
   const pathname = usePathname();
+  const { data: session } = useQuery(authSessionOptions);
   const isDashboard = pathname === "/";
+
+  if (!session) return null;
+  const { user } = session;
 
   return (
     <header className="sticky top-0 z-30 border-b border-border bg-card shadow-xs dark:shadow-none">
