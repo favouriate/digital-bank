@@ -12,7 +12,7 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
   const router = useRouter();
   const session = useQuery(authSessionOptions);
   const logoutStatus = useMutationState({
-    filters: { mutationKey: logoutMutationKey },
+    filters: { mutationKey: logoutMutationKey, exact: true },
     select: (mutation) => mutation.state.status,
   }).at(-1);
 

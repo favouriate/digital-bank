@@ -85,6 +85,57 @@ export async function endSession(request: NextRequest) {
   }
 }
 
+async function revokeAllSessions(id: string) {
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const current = await readSession(id);
+    if (!current) return 401;
+    const marker = await claimSession(id, current.raw);
+    if (!marker) continue;
+
+    let { accessToken } = current.session;
+    let restore = current.raw;
+    try {
+      if (current.session.expiresAt <= Date.now() + 5000) {
+        // Never restore a refresh token once its rotation has been attempted.
+        restore = "";
+        const refreshed = await authUpstream("refresh", { refreshToken: current.session.refreshToken });
+        if (!refreshed.ok) return refreshed.status === 401 ? 401 : 503;
+
+        const { tokens } = upstreamSessionSchema.parse(await refreshed.json());
+        accessToken = tokens.accessToken;
+        restore = JSON.stringify({
+          accessToken,
+          refreshToken: tokens.refreshToken,
+          expiresAt: Date.now() + tokens.expiresIn * 1000,
+          deadline: current.session.deadline,
+        });
+      }
+
+      const response = await authUpstream("logout-all", undefined, accessToken);
+      if (!response.ok) return response.status === 401 ? 401 : 503;
+      restore = "";
+      return 200;
+    } finally {
+      // If revocation failed, retain the latest usable token for a manual retry.
+      await changeSession(id, marker, restore, current.session.deadline);
+    }
+  }
+  return 503;
+}
+
+export async function endAllSessions(request: NextRequest) {
+  try {
+    if (!allowedOrigin(request)) return json({}, 403);
+    const id = sessionId(request);
+    const status = id ? await revokeAllSessions(id) : 401;
+    if (status === 401) return json({ message: "Sign in again to sign out of all devices." }, 401);
+    if (status !== 200) return unavailable();
+    return clearCookie(json({}));
+  } catch {
+    return unavailable();
+  }
+}
+
 export async function currentSession(request: NextRequest) {
   try {
     // This read can rotate credentials and therefore requires a same-origin POST.
