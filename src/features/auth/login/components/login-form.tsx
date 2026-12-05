@@ -45,10 +45,14 @@ export function LoginForm() {
   });
 
   useEffect(() => {
-    const remembered = window.localStorage.getItem(REMEMBERED_EMAIL_KEY);
-    if (remembered) {
-      form.setValue("email", remembered);
-      form.setValue("rememberMe", true);
+    try {
+      const remembered = window.localStorage.getItem(REMEMBERED_EMAIL_KEY);
+      if (remembered) {
+        form.setValue("email", remembered);
+        form.setValue("rememberMe", true);
+      }
+    } catch {
+      // Storage can be unavailable when the browser blocks persistence.
     }
   }, [form]);
 
@@ -60,10 +64,14 @@ export function LoginForm() {
     try {
       await loginMutation.mutateAsync(values);
 
-      if (values.rememberMe) {
-        window.localStorage.setItem(REMEMBERED_EMAIL_KEY, values.email);
-      } else {
-        window.localStorage.removeItem(REMEMBERED_EMAIL_KEY);
+      try {
+        if (values.rememberMe) {
+          window.localStorage.setItem(REMEMBERED_EMAIL_KEY, values.email);
+        } else {
+          window.localStorage.removeItem(REMEMBERED_EMAIL_KEY);
+        }
+      } catch {
+        // An unavailable email preference should never interrupt sign-in.
       }
 
       router.replace("/");

@@ -15,7 +15,7 @@ afterEach(() => jest.restoreAllMocks());
 
 it("submits login to the backend and gives the UI the returned identity without the token", async () => {
   const fetchSpy = jest.spyOn(globalThis, "fetch").mockResolvedValue(
-    Response.json({ user, tokens: { accessToken: "access-token", refreshToken: "refresh-token", expiresIn: 900 } }),
+    Response.json({ user: { id: "user-1", firstName: "Ada", name: "Ada Okafor", initials: "AO", avatarUrl: null }, expiresAt: Date.now() + 900_000 }),
   );
 
   const result = await login({ ...credentials, rememberMe: true });

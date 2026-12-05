@@ -1,10 +1,22 @@
-import { queryOptions, skipToken } from "@tanstack/react-query";
+import { queryOptions } from "@tanstack/react-query";
+import { sessionSchema } from "./session-schema";
 
-import type { LoginResult } from "../login/types/login";
-
-export const authSessionOptions = queryOptions<LoginResult | null>({
+export const authSessionOptions = queryOptions({
   queryKey: ["auth", "session"],
-  queryFn: skipToken,
-  staleTime: Infinity,
-  gcTime: Infinity,
+  queryFn: async ({ signal }) => {
+    const response = await fetch("/api/v1/auth/session", {
+      method: "POST",
+      cache: "no-store",
+      signal: AbortSignal.any([signal, AbortSignal.timeout(25_000)]),
+    });
+    if (!response.ok) throw new Error("Unable to verify your session.");
+    return sessionSchema.nullable().parse(await response.json());
+  },
+  staleTime: 30_000,
+  retry: 1,
+  refetchInterval: (query) => {
+    const session = query.state.data;
+    if (!session || query.state.status === "error") return false;
+    return Math.min(2_000_000_000, Math.max(1000, session.expiresAt - Date.now() - 5000));
+  },
 });
