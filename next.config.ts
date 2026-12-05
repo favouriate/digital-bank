@@ -18,7 +18,7 @@ const nextConfig: NextConfig = {
       throw new Error("OPENPAY_API_URL must be an HTTP(S) origin.");
     }
 
-    return ["login", "register"].map((action) => ({
+    return ["register"].map((action) => ({
       source: `/api/v1/auth/${action}`,
       destination: `${backend.origin}/v1/auth/${action}`,
     }));
