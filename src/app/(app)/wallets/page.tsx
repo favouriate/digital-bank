@@ -1,5 +1,5 @@
-import { RoutePlaceholder } from "@/components/layout/route-placeholder";
+import { WalletView } from "@/features/wallets/components/wallet-view";
 
 export default function WalletsPage() {
-  return <RoutePlaceholder title="My Wallets" />;
+  return <WalletView />;
 }

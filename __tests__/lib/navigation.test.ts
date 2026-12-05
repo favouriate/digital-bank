@@ -28,15 +28,15 @@ describe("getNavigationByPlacement", () => {
       "dashboard",
       "transfers",
       "transactions",
+      "wallets",
       "settings",
       "support",
     ]);
     expect(ids).not.toContain("invoices");
     expect(ids).not.toContain("messages");
-    expect(ids).not.toContain("wallets");
   });
 
-  it("lists Dashboard, Send Money, and Transactions in the sidebar and mobile tabs", () => {
+  it("lists Wallets in the sidebar and keeps the primary mobile tabs", () => {
     const sidebarIds = getNavigationByPlacement("sidebar").map((item) => item.id);
     const tabIds = getNavigationByPlacement("mobile-tab").map((item) => item.id);
 
@@ -44,6 +44,7 @@ describe("getNavigationByPlacement", () => {
       "dashboard",
       "transfers",
       "transactions",
+      "wallets",
     ]);
     expect(tabIds).toEqual([
       "dashboard",
@@ -52,19 +53,21 @@ describe("getNavigationByPlacement", () => {
     ]);
   });
 
-  it("keeps Settings and Support in the footer and More menu", () => {
+  it("adds Wallets to More and keeps Settings and Support in the footer", () => {
     const footerIds = getNavigationByPlacement("sidebar-footer").map(
       (item) => item.id,
     );
     const moreIds = getNavigationByPlacement("mobile-more").map((item) => item.id);
 
     expect(footerIds).toEqual(["settings", "support"]);
-    expect(moreIds).toEqual(["settings", "support"]);
+    expect(moreIds).toEqual(["wallets", "settings", "support"]);
   });
 });
 
 describe("isMoreRoute", () => {
-  it("treats Settings and Support as More destinations", () => {
+  it("treats Wallets, Settings, and Support as More destinations", () => {
+    expect(isMoreRoute("/wallets")).toBe(true);
+    expect(isMoreRoute("/wallets/wallet-id")).toBe(true);
     expect(isMoreRoute("/settings")).toBe(true);
     expect(isMoreRoute("/settings/profile")).toBe(true);
     expect(isMoreRoute("/support")).toBe(true);

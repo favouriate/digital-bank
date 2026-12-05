@@ -4,7 +4,7 @@ import { z } from "zod";
 import { authUserSchema } from "../lib/auth-api";
 import { toSession } from "../lib/session-schema";
 import { authUpstream, upstreamSessionSchema } from "./auth-upstream";
-import { changeSession, claimSession, createSession, readSession, SESSION_SECONDS } from "./session-store";
+import { changeSession, claimSession, createSession, readSession, SESSION_SECONDS, type StoredSession } from "./session-store";
 
 const production = process.env.NODE_ENV === "production";
 const cookieName = production ? "__Host-openpay-session" : "openpay-session";
@@ -25,7 +25,7 @@ function clearCookie(response: NextResponse) {
   return response;
 }
 
-function allowedOrigin(request: NextRequest) {
+export function allowedOrigin(request: NextRequest) {
   const configured = process.env.OPENPAY_APP_ORIGIN?.trim();
   if (production && (!configured || new URL(configured).protocol !== "https:" || new URL(configured).origin !== configured)) {
     throw new Error("OPENPAY_APP_ORIGIN must be the public HTTPS origin.");
@@ -136,6 +136,42 @@ export async function endAllSessions(request: NextRequest) {
   }
 }
 
+async function rotateSession(id: string, marker: string, session: StoredSession) {
+  try {
+    const response = await authUpstream("refresh", { refreshToken: session.refreshToken });
+    if (response.status === 401) return null;
+    if (!response.ok) throw new Error("OpenPay refresh is unavailable.");
+
+    const { tokens } = upstreamSessionSchema.parse(await response.json());
+    const renewed = {
+      accessToken: tokens.accessToken,
+      refreshToken: tokens.refreshToken,
+      expiresAt: Date.now() + tokens.expiresIn * 1000,
+      deadline: session.deadline,
+    };
+    return await changeSession(id, marker, JSON.stringify(renewed), session.deadline) ? renewed : null;
+  } finally {
+    // A timeout may occur after rotation. Never restore or retry the previous token.
+    await changeSession(id, marker, "", 0);
+  }
+}
+
+export async function getSessionAccess(request: NextRequest) {
+  const id = sessionId(request);
+  if (!id) return null;
+
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const current = await readSession(id);
+    if (!current) return null;
+    if (current.session.expiresAt > Date.now() + 5000) return current.session.accessToken;
+
+    const marker = await claimSession(id, current.raw);
+    if (!marker) continue;
+    return (await rotateSession(id, marker, current.session))?.accessToken ?? null;
+  }
+  throw new Error("An OpenPay session operation is still pending.");
+}
+
 export async function currentSession(request: NextRequest) {
   try {
     // This read can rotate credentials and therefore requires a same-origin POST.
@@ -161,26 +197,11 @@ export async function currentSession(request: NextRequest) {
 
       const marker = await claimSession(id, current.raw);
       if (!marker) continue;
-      try {
-        const response = await authUpstream("refresh", { refreshToken: session.refreshToken });
-        if (response.status === 401) return json(null);
-        if (!response.ok) return unavailable();
-        const { tokens } = upstreamSessionSchema.parse(await response.json());
-        const expiresAt = Date.now() + tokens.expiresIn * 1000;
-        const renewed = JSON.stringify({
-          accessToken: tokens.accessToken,
-          refreshToken: tokens.refreshToken,
-          expiresAt,
-          deadline: session.deadline,
-        });
-        if (!await changeSession(id, marker, renewed, session.deadline)) return json(null);
-        const profile = await authUpstream("me", undefined, tokens.accessToken);
-        if (!profile.ok) return unavailable();
-        return json(toSession(authUserSchema.parse(await profile.json()), expiresAt));
-      } finally {
-        // A timeout may occur after rotation. Retrying the previous token is unsafe.
-        await changeSession(id, marker, "", 0);
-      }
+      const renewed = await rotateSession(id, marker, session);
+      if (!renewed) return json(null);
+      const profile = await authUpstream("me", undefined, renewed.accessToken);
+      if (!profile.ok) return unavailable();
+      return json(toSession(authUserSchema.parse(await profile.json()), renewed.expiresAt));
     }
 
     return unavailable();

@@ -9,6 +9,10 @@ export const upstreamSessionSchema = z.object({
 });
 
 export function authUpstream(action: "login" | "refresh" | "logout" | "logout-all" | "me", body?: object, token?: string) {
+  return openPayFetch(`/v1/auth/${action}`, action === "me" ? "GET" : "POST", body, token);
+}
+
+export function openPayFetch(path: string, method: "GET" | "POST", body?: object, token?: string) {
   const configured = process.env.OPENPAY_API_URL?.trim();
   if (!configured && process.env.NODE_ENV === "production") {
     throw new Error("OPENPAY_API_URL is required.");
@@ -17,8 +21,8 @@ export function authUpstream(action: "login" | "refresh" | "logout" | "logout-al
   if (!["https:", "http:"].includes(origin.protocol) || origin.href !== `${origin.origin}/`) {
     throw new Error("OPENPAY_API_URL must be an HTTP(S) origin.");
   }
-  return fetch(new URL(`/v1/auth/${action}`, origin), {
-    method: action === "me" ? "GET" : "POST",
+  return fetch(new URL(path, origin), {
+    method,
     headers: {
       ...(body && { "Content-Type": "application/json" }),
       ...(token && { Authorization: `Bearer ${token}` }),
