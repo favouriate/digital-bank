@@ -2,7 +2,7 @@
 
 import { NextRequest } from "next/server";
 import { authUpstream } from "@/features/auth/server/auth-upstream";
-import { currentSession, endSession, startSession } from "@/features/auth/server/session-routes";
+import { currentSession, endAllSessions, endSession, startSession } from "@/features/auth/server/session-routes";
 import { changeSession, claimSession, createSession, readSession } from "@/features/auth/server/session-store";
 
 jest.mock("@/features/auth/server/auth-upstream", () => ({
@@ -53,10 +53,10 @@ it("rejects cross-origin changes before calling the API", async () => {
   expect(authUpstream).not.toHaveBeenCalled();
 });
 
-function expiredSession() {
+function expiredSession(expiresAt = 0) {
   jest.mocked(readSession).mockResolvedValue({
     raw: "old",
-    session: { accessToken: "old-access", refreshToken: "old-refresh", expiresAt: 0, deadline: Date.now() + 60_000 },
+    session: { accessToken: "old-access", refreshToken: "old-refresh", expiresAt, deadline: Date.now() + 60_000 },
   });
   jest.mocked(claimSession).mockResolvedValue("pending:claimed");
   jest.mocked(changeSession).mockResolvedValue(true);
@@ -97,4 +97,43 @@ it("revokes the backend refresh token before clearing the browser cookie", async
   expect(response.status).toBe(200);
   expect(authUpstream).toHaveBeenCalledWith("logout", { refreshToken: "old-refresh" });
   expect(response.headers.get("set-cookie")).toContain("Max-Age=0");
+});
+
+it("revokes all devices with the server-side access token and clears the cookie", async () => {
+  expiredSession();
+  const current = await readSession(sessionId);
+  jest.mocked(readSession).mockResolvedValue({
+    ...current!,
+    session: { ...current!.session, expiresAt: Date.now() + 60_000 },
+  });
+  jest.mocked(authUpstream).mockResolvedValue(Response.json({ message: "Signed out" }));
+
+  const response = await endAllSessions(request());
+
+  expect(response.status).toBe(200);
+  expect(authUpstream).toHaveBeenCalledWith("logout-all", undefined, "old-access");
+  expect(changeSession).toHaveBeenCalledWith(sessionId, "pending:claimed", "", expect.any(Number));
+  expect(response.headers.get("set-cookie")).toContain("Max-Age=0");
+});
+
+it("uses the rotated token and preserves the renewed session if all-device logout fails", async () => {
+  expiredSession();
+  jest.mocked(authUpstream)
+    .mockResolvedValueOnce(Response.json({ user, tokens }))
+    .mockResolvedValueOnce(Response.json({}, { status: 503 }));
+
+  const response = await endAllSessions(request());
+
+  expect(response.status).toBe(503);
+  expect(response.headers.get("set-cookie")).toBeNull();
+  expect(authUpstream).toHaveBeenNthCalledWith(1, "refresh", { refreshToken: "old-refresh" });
+  expect(authUpstream).toHaveBeenNthCalledWith(2, "logout-all", undefined, "access");
+  expect(changeSession).toHaveBeenCalledWith(sessionId, "pending:claimed", expect.stringContaining('"refreshToken":"refresh"'), expect.any(Number));
+});
+
+it("requires a same-origin request with an active session for all-device logout", async () => {
+  jest.mocked(readSession).mockResolvedValue(null);
+  expect((await endAllSessions(request(undefined, "https://untrusted.example"))).status).toBe(403);
+  expect((await endAllSessions(request())).status).toBe(401);
+  expect(authUpstream).not.toHaveBeenCalled();
 });

@@ -21,7 +21,7 @@ export function AppShell({ children }: AppShellProps) {
           <PageContainer>
             <main className="flex-1 pt-4 lg:pt-3">
               <p className="mb-3 rounded-md border bg-muted px-3 py-2 text-sm text-muted-foreground">
-                Demo banking data. Balances and transactions are simulated.
+                Dashboard, transfers, funding, and transaction history use demo data.
               </p>
               {children}
             </main>

@@ -7,21 +7,27 @@ import { authSessionOptions } from "../lib/auth-session";
 
 export const logoutMutationKey = ["auth", "logout"] as const;
 
-export function useLogout() {
+export function useLogoutMutation(scope: "current" | "all") {
   const router = useRouter();
   const queryClient = useQueryClient();
   const pending = useIsMutating({ mutationKey: logoutMutationKey });
 
-  const { mutate } = useMutation({
-    mutationKey: logoutMutationKey,
+  const mutation = useMutation({
+    mutationKey: scope === "all" ? [...logoutMutationKey, "all"] : logoutMutationKey,
     retry: false,
     mutationFn: async () => {
-      const response = await fetch("/api/v1/auth/logout", {
+      const endpoint = scope === "all" ? "logout-all" : "logout";
+      const response = await fetch(`/api/v1/auth/${endpoint}`, {
         method: "POST",
         cache: "no-store",
-        signal: AbortSignal.timeout(20_000),
-      });
-      if (!response.ok) throw new Error("Unable to sign out.");
+        signal: AbortSignal.timeout(scope === "all" ? 30_000 : 20_000),
+      }).catch(() => { throw new Error("Unable to sign out. Please try again."); });
+      if (!response.ok) {
+        if (scope === "all" && response.status === 401) {
+          throw new Error("Sign in again to sign out of all devices.");
+        }
+        throw new Error("Unable to sign out. Please try again.");
+      }
     },
     onSuccess: async () => {
       await queryClient.cancelQueries();
@@ -32,7 +38,12 @@ export function useLogout() {
     },
   });
 
+  return { ...mutation, isSigningOut: pending > 0 };
+}
+
+export function useLogout() {
+  const { mutate, isSigningOut } = useLogoutMutation("current");
   return () => {
-    if (!pending) mutate();
+    if (!isSigningOut) mutate();
   };
 }

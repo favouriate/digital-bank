@@ -15,6 +15,7 @@ import { maskSecret } from "../lib/display";
 import type { Profile } from "../types/profile";
 
 import { SettingRow } from "./setting-row";
+import { SignOutAllDevices } from "./sign-out-all-devices";
 import { SettingsStatusBadge } from "./settings-status-badge";
 
 type SecuritySettingsSectionProps = {
@@ -119,6 +120,7 @@ export function SecuritySettingsList({
           />
         }
       />
+      <SignOutAllDevices />
     </div>
   );
 }

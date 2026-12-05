@@ -4,6 +4,7 @@ import {
   LayoutDashboard,
   Send,
   Settings,
+  Wallet,
 } from "lucide-react";
 
 import type {
@@ -33,6 +34,13 @@ export const primaryNavigation: NavigationItem[] = [
     icon: ArrowLeftRight,
     placements: ["sidebar", "mobile-tab"],
   },
+  {
+    id: "wallets",
+    label: "Wallets",
+    href: "/wallets",
+    icon: Wallet,
+    placements: ["sidebar", "mobile-more"],
+  },
 ];
 
 export const secondaryNavigation: NavigationItem[] = [
@@ -57,7 +65,7 @@ export const navigationItems: NavigationItem[] = [
   ...secondaryNavigation,
 ];
 
-const MORE_HREFS = ["/settings", "/support"] as const;
+const MORE_HREFS = ["/wallets", "/settings", "/support"] as const;
 
 export function getNavigationByPlacement(placement: NavigationPlacement) {
   return navigationItems.filter((item) => item.placements.includes(placement));
