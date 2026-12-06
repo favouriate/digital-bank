@@ -1,11 +1,8 @@
 import type { Metadata } from "next";
+import { LiveTransferView } from "@/features/transfers/live/live-transfer-view";
 
-import { SendMoneyView } from "@/features/transfers/components/send-money-view";
-
-export const metadata: Metadata = {
-  title: "Send Money",
-};
+export const metadata: Metadata = { title: "Wallet Transfers" };
 
 export default function TransfersPage() {
-  return <SendMoneyView />;
+  return <LiveTransferView />;
 }

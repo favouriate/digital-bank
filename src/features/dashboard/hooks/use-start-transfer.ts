@@ -12,6 +12,6 @@ export function useStartTransfer() {
 
   return (draft: TransferStartDraft = { resolvedRecipient: null }) => {
     setTransferDraft(draft);
-    router.push("/transfers");
+    router.push("/transfers/demo");
   };
 }

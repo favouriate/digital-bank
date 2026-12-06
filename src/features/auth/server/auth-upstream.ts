@@ -12,7 +12,7 @@ export function authUpstream(action: "login" | "refresh" | "logout" | "logout-al
   return openPayFetch(`/v1/auth/${action}`, action === "me" ? "GET" : "POST", body, token);
 }
 
-export function openPayFetch(path: string, method: "GET" | "POST", body?: object, token?: string) {
+export function openPayFetch(path: string, method: "GET" | "POST", body?: object, token?: string, idempotencyKey?: string) {
   const configured = process.env.OPENPAY_API_URL?.trim();
   if (!configured && process.env.NODE_ENV === "production") {
     throw new Error("OPENPAY_API_URL is required.");
@@ -25,6 +25,7 @@ export function openPayFetch(path: string, method: "GET" | "POST", body?: object
     method,
     headers: {
       ...(body && { "Content-Type": "application/json" }),
+      ...(idempotencyKey && { "Idempotency-Key": idempotencyKey }),
       ...(token && { Authorization: `Bearer ${token}` }),
     },
     body: body ? JSON.stringify(body) : undefined,
