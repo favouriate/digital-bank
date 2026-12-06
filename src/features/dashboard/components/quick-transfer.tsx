@@ -38,7 +38,7 @@ export function QuickTransfer({ recipients }: QuickTransferProps) {
         </CardTitle>
         <CardAction>
           <Link
-            href="/transfers"
+            href="/transfers/demo"
             className="rounded-sm text-sm font-medium text-primary outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring/50"
           >
             View all

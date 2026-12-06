@@ -26,6 +26,7 @@ export function WalletDetail({ id }: { id: string }) {
         <>
           <p className="break-all text-xl font-semibold tabular-nums">{formatNaira(wallet.data.balance)}</p>
           <p className="text-sm text-muted-foreground">Status: {wallet.data.status.toLowerCase()}</p>
+          <p className="break-all text-sm text-muted-foreground">Wallet ID: {wallet.data.id}</p>
           <h2 className="text-lg font-semibold">Wallet ledger</h2>
           {ledger.isPending && <p role="status">Loading ledger…</p>}
           {ledger.isError && <div className="space-y-2">

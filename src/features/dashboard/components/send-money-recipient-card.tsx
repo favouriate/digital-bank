@@ -23,7 +23,7 @@ export function SendMoneyRecipientCard() {
         <CardTitle className="text-lg font-semibold">Send Money</CardTitle>
         <CardAction>
           <Link
-            href="/transfers"
+            href="/transfers/demo"
             className="text-sm font-medium text-primary hover:underline"
           >
             View all

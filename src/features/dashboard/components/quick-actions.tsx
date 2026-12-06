@@ -1,9 +1,8 @@
 "use client";
 
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { ArrowDownToLine, ArrowLeftRight, Plus, Send } from "lucide-react";
-
-import { useStartTransfer } from "../hooks/use-start-transfer";
 
 const tileClassName =
   "flex h-24 w-full min-w-0 flex-col items-center justify-center gap-2 rounded-xl bg-balance-foreground/15 px-1 text-balance-foreground transition-colors hover:bg-balance-foreground/25 focus-visible:ring-balance-foreground/80 focus-visible:ring-offset-0 sm:h-20 lg:h-16";
@@ -12,7 +11,7 @@ const labelClassName =
   "block max-w-full text-center text-[0.65rem] leading-tight font-medium break-words sm:text-xs";
 
 export function QuickActions() {
-  const startTransfer = useStartTransfer();
+  const router = useRouter();
 
   return (
     <nav aria-label="Quick actions">
@@ -21,7 +20,7 @@ export function QuickActions() {
           <button
             type="button"
             className={tileClassName}
-            onClick={() => startTransfer({ resolvedRecipient: null })}
+            onClick={() => router.push("/transfers")}
           >
             <Send className="size-6 shrink-0" aria-hidden="true" />
             <span className={labelClassName}>
