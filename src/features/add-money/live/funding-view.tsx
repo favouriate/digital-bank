@@ -121,17 +121,30 @@ export function FundingStatusView({ reference }: { reference: string }) {
       <Button variant="outline" disabled={status.isFetching || simulation.isPending} onClick={() => void status.refetch()}>
         Refresh status
       </Button>
-      {process.env.NODE_ENV === "development" && state === "PENDING" && status.data?.provider === "SIMULATED" && (
-        <div className="space-y-2 rounded-lg border p-4">
-          <p className="text-sm text-muted-foreground">Development only. This credits the test wallet without a payment.</p>
-          {simulation.isError && <p role="alert">{simulation.error instanceof FundingError && simulation.error.status === 404
-            ? "Simulation is unavailable on this API."
-            : "Unable to confirm the simulation. Check funding status."}</p>}
-          <Button disabled={simulation.isPending || status.isFetching} onClick={() => simulation.mutate()}>
-            {simulation.isPending ? "Confirming…" : "Simulate confirmation"}
-          </Button>
-        </div>
-      )}
+      <div className="space-y-2 rounded-lg border p-4">
+        <Button
+          disabled={state !== "PENDING" || status.isFetching || simulation.isPending}
+          aria-busy={simulation.isPending}
+          onClick={() => simulation.mutate()}
+        >
+          Simulate Sandbox Payment
+        </Button>
+        <p className="text-sm text-muted-foreground">
+          Development Sandbox: This simulates a successful payment provider webhook. In production, Paystack/Stripe would handle this automatically.
+        </p>
+        {simulation.isError && (
+          <div className="fixed inset-x-4 bottom-20 z-50 flex items-center justify-between gap-3 rounded-lg border bg-popover p-3 shadow-lg sm:right-4 sm:bottom-4 sm:left-auto sm:max-w-sm">
+            <p role="alert" className="text-sm text-destructive">
+              {simulation.error instanceof FundingError && simulation.error.status === 404
+                ? "Sandbox mode is disabled in this environment."
+                : "Unable to confirm the sandbox payment. Check funding status."}
+            </p>
+            <Button type="button" size="sm" variant="ghost" onClick={() => simulation.reset()}>
+              Dismiss
+            </Button>
+          </div>
+        )}
+      </div>
     </section>
   );
 }

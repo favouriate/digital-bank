@@ -46,7 +46,6 @@ export async function getFundingStatus(request: NextRequest, { params }: Referen
 }
 
 export async function simulateFundingConfirmation(request: NextRequest, { params }: ReferenceParams) {
-  if (process.env.NODE_ENV !== "development") return json({}, 404);
   try {
     if (!allowedOrigin(request)) return json({}, 403);
     const reference = z.uuid().safeParse((await params).reference);

@@ -58,16 +58,16 @@ it("requires authentication and reads the backend wallet balance by reference", 
   expect(openPayFetch).toHaveBeenCalledWith(`/v1/funding/${reference}`, "GET", undefined, "server-token");
 });
 
-it("blocks simulation in production and forwards it only in development", async () => {
-  const env = jest.replaceProperty(process, "env", { ...process.env, NODE_ENV: "production" });
-  expect((await simulateFundingConfirmation(post(), params)).status).toBe(404);
-  expect(openPayFetch).not.toHaveBeenCalled();
-  env.replaceValue({ ...process.env, NODE_ENV: "development" });
+it("forwards sandbox confirmation in production and preserves the backend decision", async () => {
+  jest.replaceProperty(process, "env", { ...process.env, NODE_ENV: "production" });
   expect((await simulateFundingConfirmation(post(undefined, "https://other.example"), params)).status).toBe(403);
+  expect(openPayFetch).not.toHaveBeenCalled();
   jest.mocked(openPayFetch)
     .mockResolvedValueOnce(Response.json({ ...record, status: "COMPLETED" }))
+    .mockResolvedValueOnce(Response.json({}, { status: 404 }))
     .mockResolvedValueOnce(Response.json({}, { status: 409 }));
   expect((await simulateFundingConfirmation(post(), params)).status).toBe(200);
+  expect((await simulateFundingConfirmation(post(), params)).status).toBe(404);
   expect((await simulateFundingConfirmation(post(), params)).status).toBe(409);
   expect(openPayFetch).toHaveBeenCalledWith(`/v1/funding/${reference}/simulate-confirm`, "POST", undefined, "server-token");
 });
