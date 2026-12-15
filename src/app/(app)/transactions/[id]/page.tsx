@@ -1,17 +1,5 @@
-import type { Metadata } from "next";
+import { redirect } from "next/navigation";
 
-import { TransactionDetailsView } from "@/features/transactions/components/transaction-details-view";
-
-export const metadata: Metadata = {
-  title: "Transaction Details",
-};
-
-export default async function TransactionDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
-  const { id } = await params;
-
-  return <TransactionDetailsView transactionId={id} />;
+export default function TransactionDetailPage() {
+  redirect("/transactions");
 }

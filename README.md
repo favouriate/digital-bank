@@ -1,15 +1,12 @@
 # OpenPay
 
-OpenPay is a digital banking portfolio frontend. Registration, login, session restoration, refresh, and sign-out use the external OpenPay API. Banking workflows use typed demo services.
-
-The project does not contain a backend or process real payments. Browser storage keeps the demo ledger and UI preferences.
+OpenPay is a digital banking frontend backed by the OpenPay API. Authentication, wallet balances, wallet activity, wallet-to-wallet transfers, and funding status use the external API. The current funding provider simulates deposits and does not collect real payments.
 
 ## Technology
 
 - Next.js App Router, React, and strict TypeScript
 - Tailwind CSS and shadcn/ui primitives
-- TanStack Query for server-like state and cache synchronization
-- Zustand for temporary transfer workflow state
+- TanStack Query for server state and cache synchronization
 - React Hook Form and Zod for forms and validation
 - Jest and Testing Library for automated tests
 
@@ -53,24 +50,8 @@ TypeScript 7.0.2 is retained as the compiler through `@typescript/native`. TypeS
 
 ## Application routes
 
-The primary product routes are `/`, `/transfers`, `/transactions`, `/transactions/[id]`, `/settings`, and `/support`. Authentication routes are `/login`, `/register`, and `/forgot-password`. `/activity`, `/analytics`, `/invoices`, `/messages`, and `/wallets` are intentional placeholder pages retained for existing links.
+The primary routes are `/`, `/wallets`, `/transfers`, `/transactions`, `/add-money`, and `/settings`. Authentication routes are `/login` and `/register`. Support, analytics, invoices, and messages currently display unavailable states.
 
 ## Architecture
 
-Routes remain thin and compose feature-owned views from `src/features`. Interactive views call TanStack Query hooks, which call stable service modules; Auth services call the external API through same-origin rewrites. Banking services delegate to typed mocks. Presentation components do not import mock datasets directly. A future backend should replace service implementations while retaining the hooks and UI-facing domain contracts.
-
-TanStack Query owns dashboard, transaction, profile, recipient, destination, and support data. Zustand owns only the in-progress transfer draft. The canonical demo account is stored as USD cents; transfers retain their original amount and currency while settlement is calculated separately in USD.
-
-
-
-## Demo storage and limitations
-
-- `sessionStorage` holds the display preference and versioned demo ledger for the current tab.
-- `localStorage` may retain the remembered login email and theme preference.
-- The browser stores an opaque session cookie. TanStack Query caches only identity and access expiry. Reloading checks the server-side session, which calls the API profile endpoint and rotates the refresh token when needed. Sign-out revokes the refresh token and clears the local session.
-- Password recovery, PIN checks, exchange rates, transfer settlement, and support submissions are demo flows. The client-side route gate controls UI access. Server authorization is required for future banking API calls.
-- Social authentication controls are demonstrative and report that the feature is unavailable.
-
-## Future API integration
-
-Implement real API adapters behind the existing feature service contracts. Do not move secrets or authoritative banking rules into the browser. Normalize API errors in services, keep remote state in TanStack Query, preserve query-key invalidation after mutations, and keep Zustand limited to transient client state.
+Route components compose feature views. TanStack Query manages authenticated API data and refreshes wallet queries after successful funding or transfers. The dashboard and transaction history use the wallet ledger. In-flight transfer retries use session storage, while the browser cookie holds only the opaque session identifier. The Next.js server keeps backend credentials in Redis and proxies authenticated requests.

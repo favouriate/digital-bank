@@ -2,9 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowDownLeft, ArrowUpRight, Search } from "lucide-react";
+import { Search } from "lucide-react";
 
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -22,18 +21,8 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
-import type { Contact } from "@/types/contact";
-import type { Transaction } from "@/types/transaction";
-
-import { useSearchResults } from "../hooks/use-search-results";
-import {
-  formatAmount,
-  formatTransactionDate,
-  formatTransactionStatus,
-} from "../lib/format";
-import type { SearchPage } from "../lib/search-pages";
+import { searchPages } from "../lib/search-pages";
 
 const itemClassName =
   "min-h-11 items-start py-2 [&>svg:last-child]:hidden sm:min-h-9";
@@ -54,7 +43,7 @@ export function GlobalSearch({
   const router = useRouter();
   const [uncontrolledOpen, setUncontrolledOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const results = useSearchResults(query);
+  const matches = searchPages.filter(({ label }) => label.toLowerCase().includes(query.trim().toLowerCase()));
   const isControlled = openProp !== undefined;
   const open = isControlled ? openProp : uncontrolledOpen;
 
@@ -122,7 +111,7 @@ export function GlobalSearch({
         <DialogHeader className="sr-only">
           <DialogTitle>Search</DialogTitle>
           <DialogDescription>
-            Search transactions, people, or pages
+            Search pages
           </DialogDescription>
         </DialogHeader>
         <Command
@@ -133,203 +122,22 @@ export function GlobalSearch({
             autoFocus
             value={query}
             onValueChange={setQuery}
-            placeholder="Search transactions, people, or pages..."
-            aria-label="Search transactions, people, or pages"
+            placeholder="Search pages..."
+            aria-label="Search pages"
           />
-          <CommandList className="max-sm:max-h-none max-sm:flex-1">
-            {results.showEmpty ? (
-              <CommandEmpty>No results found.</CommandEmpty>
-            ) : null}
-
-            {results.pages.length > 0 ? (
-              <CommandGroup heading="Pages">
-                {results.pages.map((page) => (
-                  <PageResultItem
-                    key={page.id}
-                    page={page}
-                    onSelect={() => navigateTo(page.href)}
-                  />
-                ))}
-              </CommandGroup>
-            ) : null}
-
-            <PeopleResults
-              contacts={results.contacts}
-              isPending={results.isContactsPending}
-              hasError={results.contactsError}
-              onSelect={() => navigateTo("/transfers")}
-            />
-
-            <TransactionResults
-              transactions={results.transactions}
-              isPending={results.isTransactionsPending}
-              hasError={results.transactionsError}
-              onSelect={(id) => navigateTo(`/transactions/${id}`)}
-            />
+          <CommandList>
+            {matches.length === 0 && <CommandEmpty>No matching pages.</CommandEmpty>}
+            <CommandGroup heading="Pages">
+              {matches.map(({ id, label, href, icon: Icon }) => (
+                <CommandItem key={id} value={id} onSelect={() => navigateTo(href)} className={itemClassName}>
+                  <Icon className="size-4" aria-hidden="true" />
+                  {label}
+                </CommandItem>
+              ))}
+            </CommandGroup>
           </CommandList>
         </Command>
       </DialogContent>
     </Dialog>
-  );
-}
-
-function PageResultItem({
-  page,
-  onSelect,
-}: {
-  page: SearchPage;
-  onSelect: () => void;
-}) {
-  const Icon = page.icon;
-
-  return (
-    <CommandItem
-      value={`page:${page.id}`}
-      onSelect={onSelect}
-      className={itemClassName}
-    >
-      <Icon className="mt-0.5 size-4 text-muted-foreground" aria-hidden="true" />
-      <span className="truncate">{page.label}</span>
-    </CommandItem>
-  );
-}
-
-function PeopleResults({
-  contacts,
-  isPending,
-  hasError,
-  onSelect,
-}: {
-  contacts: Contact[];
-  isPending: boolean;
-  hasError: boolean;
-  onSelect: () => void;
-}) {
-  if (isPending) {
-    return (
-      <CommandGroup heading="People">
-        <SearchGroupSkeleton label="Loading people" />
-      </CommandGroup>
-    );
-  }
-
-  if (hasError) {
-    return (
-      <p className="px-3 py-2 text-xs text-destructive" role="status">
-        People could not be loaded.
-      </p>
-    );
-  }
-
-  if (contacts.length === 0) {
-    return null;
-  }
-
-  return (
-    <CommandGroup heading="People">
-      {contacts.map((contact) => (
-        <CommandItem
-          key={contact.id}
-          value={`contact:${contact.id}`}
-          onSelect={onSelect}
-          className={itemClassName}
-        >
-          <Avatar size="sm">
-            {contact.avatarUrl ? (
-              <AvatarImage src={contact.avatarUrl} alt="" />
-            ) : null}
-            <AvatarFallback>{contact.initials}</AvatarFallback>
-          </Avatar>
-          <span className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate">{contact.name}</span>
-            <span className="truncate text-xs text-muted-foreground">
-              {contact.provider}
-            </span>
-          </span>
-        </CommandItem>
-      ))}
-    </CommandGroup>
-  );
-}
-
-function TransactionResults({
-  transactions,
-  isPending,
-  hasError,
-  onSelect,
-}: {
-  transactions: Transaction[];
-  isPending: boolean;
-  hasError: boolean;
-  onSelect: (id: string) => void;
-}) {
-  if (isPending) {
-    return (
-      <CommandGroup heading="Transactions">
-        <SearchGroupSkeleton label="Loading transactions" />
-      </CommandGroup>
-    );
-  }
-
-  if (hasError) {
-    return (
-      <p className="px-3 py-2 text-xs text-destructive" role="status">
-        Transactions could not be loaded.
-      </p>
-    );
-  }
-
-  if (transactions.length === 0) {
-    return null;
-  }
-
-  return (
-    <CommandGroup heading="Transactions">
-      {transactions.map((transaction) => {
-        const isIncoming = transaction.amount > 0;
-        const DirectionIcon = isIncoming ? ArrowDownLeft : ArrowUpRight;
-
-        return (
-          <CommandItem
-            key={transaction.id}
-            value={`transaction:${transaction.id}`}
-            onSelect={() => onSelect(transaction.id)}
-            className={itemClassName}
-          >
-            <span
-              className="mt-0.5 flex size-6 items-center justify-center rounded-full bg-muted text-muted-foreground"
-              aria-hidden="true"
-            >
-              <DirectionIcon className="size-3.5" />
-            </span>
-            <span className="flex min-w-0 flex-1 flex-col">
-              <span className="truncate">{transaction.description}</span>
-              <span className="truncate text-xs text-muted-foreground">
-                {formatTransactionDate(transaction.occurredAt)}
-                {" · "}
-                {formatTransactionStatus(transaction.status)}
-              </span>
-            </span>
-            <span
-              className={cn(
-                "shrink-0 text-sm tabular-nums",
-                isIncoming ? "text-success" : "text-foreground",
-              )}
-            >
-              {formatAmount(transaction.amount, "NGN")}
-            </span>
-          </CommandItem>
-        );
-      })}
-    </CommandGroup>
-  );
-}
-
-function SearchGroupSkeleton({ label }: { label: string }) {
-  return (
-    <div className="space-y-2 px-2 py-1.5" aria-busy="true" aria-label={label}>
-      <Skeleton className="h-9 w-full" />
-      <Skeleton className="h-9 w-full" />
-    </div>
   );
 }

@@ -1,17 +1,18 @@
-import { Suspense } from "react";
 import type { Metadata } from "next";
+import Link from "next/link";
+import { WalletActivity } from "@/features/wallets/components/wallet-activity";
 
-import { TransactionHistorySkeleton } from "@/features/transactions/components/transaction-history-skeleton";
-import { TransactionHistoryView } from "@/features/transactions/components/transaction-history-view";
+export const metadata: Metadata = { title: "Transactions" };
 
-export const metadata: Metadata = {
-  title: "Transactions",
-};
-
-export default function TransactionsPage() {
+export default async function TransactionsPage({ searchParams }: {
+  searchParams: Promise<{ type?: string | string[] }>;
+}) {
+  const creditsOnly = (await searchParams).type === "receive";
   return (
-    <Suspense fallback={<TransactionHistorySkeleton />}>
-      <TransactionHistoryView />
-    </Suspense>
+    <section className="space-y-4" aria-labelledby="wallet-activity-heading">
+      <h1 id="wallet-activity-heading" className="text-2xl font-semibold">{creditsOnly ? "Incoming transactions" : "Transactions"}</h1>
+      {creditsOnly && <Link href="/transactions" className="text-sm font-medium text-primary underline">View all transactions</Link>}
+      <WalletActivity creditsOnly={creditsOnly} />
+    </section>
   );
 }

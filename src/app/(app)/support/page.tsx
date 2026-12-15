@@ -1,17 +1,10 @@
-import { Suspense } from "react";
-import type { Metadata } from "next";
+import { EmptyState } from "@/components/ui/empty-state";
 
-import { SupportSkeleton } from "@/features/support/components/support-skeleton";
-import { SupportView } from "@/features/support/components/support-view";
-
-export const metadata: Metadata = {
-  title: "Support",
-};
-
-export default function SupportPage() {
+export default function Page() {
   return (
-    <Suspense fallback={<SupportSkeleton />}>
-      <SupportView />
-    </Suspense>
+    <section className="space-y-4">
+      <h1 className="text-2xl font-semibold">Support</h1>
+      <EmptyState title="Support unavailable" description="In-app support requests are currently unavailable." />
+    </section>
   );
 }

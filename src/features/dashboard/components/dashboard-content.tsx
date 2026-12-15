@@ -1,40 +1,34 @@
-import { QuickTransfer } from "./quick-transfer";
-import { RecentTransactions } from "./recent-transactions";
-import { SendMoneyRecipientCard } from "./send-money-recipient-card";
+import Link from "next/link";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { WalletActivity } from "@/features/wallets/components/wallet-activity";
 import { TotalBalanceCard } from "./total-balance-card";
-import type { DashboardData } from "../types/dashboard";
 
 type DashboardContentProps = {
-  data: DashboardData;
   balanceVisible: boolean;
   onToggleVisibility: () => void;
 };
 
-export function DashboardContent({
-  data,
-  balanceVisible,
-  onToggleVisibility,
-}: DashboardContentProps) {
+export function DashboardContent({ balanceVisible, onToggleVisibility }: DashboardContentProps) {
   return (
-    <div className="flex flex-col gap-6 overflow-x-hidden lg:grid lg:grid-cols-12 lg:items-start lg:gap-4">
-      <div className="lg:col-span-7 lg:col-start-1 lg:row-start-1">
-        <TotalBalanceCard
-          availableBalance={data.account.availableBalance}
-          currency={data.account.currency}
-          monthlyChangePercent={data.account.monthlyChangePercent}
-          balanceVisible={balanceVisible}
-          onToggleVisibility={onToggleVisibility}
-        />
+    <div className="grid min-w-0 gap-4 lg:grid-cols-2 lg:items-start">
+      <div className="min-w-0 space-y-4">
+        <TotalBalanceCard balanceVisible={balanceVisible} onToggleVisibility={onToggleVisibility} />
+        <Card>
+          <CardHeader><CardTitle>Send money</CardTitle></CardHeader>
+          <CardContent className="space-y-3">
+            <p className="text-sm text-muted-foreground">Send NGN to another OpenPay wallet using its wallet ID.</p>
+            <Link href="/transfers" className={buttonVariants({ variant: "outline" })}>Start a transfer</Link>
+          </CardContent>
+        </Card>
       </div>
-      <div className="lg:col-span-7 lg:col-start-1 lg:row-start-2">
-        <SendMoneyRecipientCard />
-      </div>
-      <div className="lg:col-span-5 lg:col-start-8 lg:row-start-1">
-        <QuickTransfer recipients={data.recentRecipients} />
-      </div>
-      <div className="lg:col-span-5 lg:col-start-8 lg:row-start-2">
-        <RecentTransactions transactions={data.recentTransactions} />
-      </div>
+      <Card className="min-w-0">
+        <CardHeader className="flex flex-wrap items-center justify-between gap-2">
+          <CardTitle>Recent transactions</CardTitle>
+          <Link href="/transactions" className="text-sm font-medium text-primary hover:underline">View all</Link>
+        </CardHeader>
+        <CardContent><WalletActivity compact /></CardContent>
+      </Card>
     </div>
   );
 }

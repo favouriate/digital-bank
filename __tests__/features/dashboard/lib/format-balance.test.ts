@@ -1,29 +1,11 @@
-import { formatBalance, formatSignedChange } from "@/features/dashboard/lib/format-balance";
+import { formatNaira } from "@/features/wallets/lib/wallet-schema";
 
-describe("formatBalance", () => {
-  it("formats a visible NGN balance", () => {
-    expect(formatBalance(10680, true)).toBe("₦10,680.00");
+describe("formatNaira", () => {
+  it("formats the API balance without losing fractional precision", () => {
+    expect(formatNaira("10680.1234")).toBe("₦10,680.1234");
   });
 
-  it("formats a visible NGN balance", () => {
-    expect(formatBalance(16_554_000, true, "NGN")).toBe(
-      new Intl.NumberFormat("en-NG", {
-        style: "currency",
-        currency: "NGN",
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2,
-      }).format(16_554_000),
-    );
-  });
-
-  it("masks a hidden balance in any currency", () => {
-    expect(formatBalance(10680, false)).toBe("••••••");
-    expect(formatBalance(16_554_000, false, "NGN")).toBe("••••••");
-  });
-});
-
-describe("formatSignedChange", () => {
-  it("formats a positive percent with a comma decimal", () => {
-    expect(formatSignedChange(6.79)).toBe("+6,79%");
+  it("keeps balances beyond JavaScript's safe integer range exact", () => {
+    expect(formatNaira("9007199254740993.0001")).toBe("₦9,007,199,254,740,993.0001");
   });
 });
