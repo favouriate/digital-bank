@@ -18,6 +18,7 @@ export function useLogoutMutation(scope: "current" | "all") {
       const endpoint = scope === "all" ? "logout-all" : "logout";
       const response = await fetch(`/api/v1/auth/${endpoint}`, {
         method: "POST",
+        credentials: "include",
         cache: "no-store",
         signal: AbortSignal.timeout(scope === "all" ? 30_000 : 20_000),
       }).catch(() => { throw new Error("Unable to sign out. Please try again."); });

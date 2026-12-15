@@ -18,6 +18,7 @@ export async function postAuth<T>(
   try {
     response = await fetch(`/api/v1/auth/${action}`, {
       method: "POST",
+      credentials: "include",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(body),
       cache: "no-store",
