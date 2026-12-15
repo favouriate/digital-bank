@@ -53,7 +53,7 @@ TypeScript 7.0.2 is retained as the compiler through `@typescript/native`. TypeS
 
 ## Application routes
 
-The primary product routes are `/`, `/transfers`, `/transactions`, `/transactions/[id]`, `/settings`, and `/support`. Authentication routes are `/login`, `/register`, and `/forgot-password`. `/activity`, `/analytics`, `/invoices`, `/messages`, and `/wallets` are intentional placeholder pages retained for existing links.
+The primary product routes are `/`, `/transfers`, `/transactions`, `/transactions/[id]`, `/settings`, and `/support`. Authentication routes are `/login` and `/register`. `/activity`, `/analytics`, `/invoices`, `/messages`, and `/wallets` are intentional placeholder pages retained for existing links.
 
 ## Architecture
 
@@ -68,7 +68,7 @@ TanStack Query owns dashboard, transaction, profile, recipient, destination, and
 - `sessionStorage` holds the display preference and versioned demo ledger for the current tab.
 - `localStorage` may retain the remembered login email and theme preference.
 - The browser stores an opaque session cookie. TanStack Query caches only identity and access expiry. Reloading checks the server-side session, which calls the API profile endpoint and rotates the refresh token when needed. Sign-out revokes the refresh token and clears the local session.
-- Password recovery, PIN checks, exchange rates, transfer settlement, and support submissions are demo flows. The client-side route gate controls UI access. Server authorization is required for future banking API calls.
+- PIN checks, exchange rates, transfer settlement, and support submissions are demo flows. The client-side route gate controls UI access. Server authorization is required for future banking API calls.
 - Social authentication controls are demonstrative and report that the feature is unavailable.
 
 ## Future API integration
