@@ -1,33 +1,30 @@
 "use client";
 
-import { Eye, EyeOff, TrendingUp } from "lucide-react";
+import Link from "next/link";
+import { Eye, EyeOff } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import type { CurrencyCode } from "@/types/currency";
+import { authSessionOptions } from "@/features/auth/lib/auth-session";
+import { myWalletOptions } from "@/features/wallets/lib/wallet-queries";
+import { formatNaira } from "@/features/wallets/lib/wallet-schema";
 
-import { formatBalance } from "../lib/format-balance";
 import { QuickActions } from "./quick-actions";
 
 type TotalBalanceCardProps = {
-  availableBalance: number;
-  currency: CurrencyCode;
-  monthlyChangePercent: number;
   balanceVisible: boolean;
   onToggleVisibility: () => void;
 };
 
-function formatMonthlyChange(percent: number) {
-  const sign = percent >= 0 ? "+" : "";
-  return `${sign}${percent.toFixed(1)}% this month`;
-}
-
 export function TotalBalanceCard({
-  availableBalance,
-  monthlyChangePercent,
   balanceVisible,
   onToggleVisibility,
 }: TotalBalanceCardProps) {
+  const session = useQuery(authSessionOptions);
+  const userId = session.isSuccess ? session.data?.user.id : undefined;
+  const wallet = useQuery(myWalletOptions(userId));
+  const balance = userId && wallet.isSuccess ? wallet.data?.balance : undefined;
   const gradientControlClassName =
     "text-balance-foreground hover:bg-balance-foreground/10 hover:text-balance-foreground focus-visible:ring-balance-foreground/80 focus-visible:ring-offset-0";
 
@@ -45,6 +42,7 @@ export function TotalBalanceCard({
                 variant="ghost"
                 size="icon-sm"
                 className={`size-11 min-h-11 min-w-11 ${gradientControlClassName}`}
+                disabled={balance === undefined}
                 aria-pressed={balanceVisible}
                 aria-label={balanceVisible ? "Hide balance" : "Show balance"}
                 onClick={onToggleVisibility}
@@ -56,19 +54,31 @@ export function TotalBalanceCard({
                 )}
               </Button>
             </div>
-            <div
-              aria-live="polite"
-              className="min-w-0"
-            >
-              <p className="text-financial-lg font-semibold tracking-tight wrap-break-word lg:text-financial-xl">
-                {formatBalance(availableBalance, balanceVisible, "NGN")}
-              </p>
-            </div>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
-              <span className="inline-flex items-center gap-1 rounded-full bg-balance-foreground/15 px-2.5 py-1 text-xs font-medium text-balance-trend">
-                <TrendingUp className="size-3" aria-hidden="true" />
-                {formatMonthlyChange(monthlyChangePercent)}
-              </span>
+            <div aria-live="polite" className="min-w-0">
+              {wallet.isError ? (
+                <>
+                  <p role="alert" className="text-sm">Unable to load your wallet balance.</p>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    className={gradientControlClassName}
+                    disabled={wallet.isFetching}
+                    onClick={() => void wallet.refetch()}
+                  >
+                    Try again
+                  </Button>
+                </>
+              ) : !userId || wallet.isPending ? (
+                <p role="status" className="text-sm">Loading wallet balance…</p>
+              ) : balance === undefined ? (
+                <Link href="/wallets" className="text-sm underline underline-offset-4">
+                  Create an NGN wallet
+                </Link>
+              ) : (
+                <p className="text-financial-lg font-semibold tracking-tight wrap-break-word lg:text-financial-xl">
+                  {balanceVisible ? formatNaira(balance) : "••••••"}
+                </p>
+              )}
             </div>
           </div>
         </div>

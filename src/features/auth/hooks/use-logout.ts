@@ -2,7 +2,6 @@
 
 import { useRouter } from "next/navigation";
 import { useIsMutating, useMutation, useQueryClient } from "@tanstack/react-query";
-import { resetDemoLedger } from "@/mocks/demo-ledger";
 import { authSessionOptions } from "../lib/auth-session";
 
 export const logoutMutationKey = ["auth", "logout"] as const;
@@ -31,7 +30,6 @@ export function useLogoutMutation(scope: "current" | "all") {
     },
     onSuccess: async () => {
       await queryClient.cancelQueries();
-      resetDemoLedger();
       queryClient.clear();
       queryClient.setQueryData(authSessionOptions.queryKey, null);
       router.replace("/login");

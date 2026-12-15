@@ -6,7 +6,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 
-import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authSessionOptions } from "@/features/auth/lib/auth-session";
@@ -72,9 +73,11 @@ export function FundingView() {
           </Button>
         </form>
       ) : (
-        <p>{wallet.data ? "An active NGN wallet is required." : "Create an NGN wallet first."}{" "}
-          <Link href="/wallets" className="text-primary underline">Open Wallets</Link>
-        </p>
+        <EmptyState
+          title={wallet.data ? "An active wallet is required" : "No wallet yet"}
+          description={wallet.data ? "Check your wallet status before adding money." : "Create an NGN wallet to add money."}
+          action={<Link href="/wallets" className={buttonVariants({ variant: "outline" })}>Open Wallets</Link>}
+        />
       )}
       <form className="space-y-3 rounded-lg border p-4" onSubmit={track}>
         <Label htmlFor="funding-reference">Track a funding reference</Label>

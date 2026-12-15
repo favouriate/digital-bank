@@ -19,7 +19,7 @@ export const metadata: Metadata = {
     default: "OpenPay",
     template: "%s · OpenPay",
   },
-  description: "OpenPay digital banking demo",
+  description: "OpenPay digital banking",
 };
 
 export const viewport: Viewport = {

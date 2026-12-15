@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { EmptyState } from "@/components/ui/empty-state";
 import { Button } from "@/components/ui/button";
 import { authSessionOptions } from "@/features/auth/lib/auth-session";
 import { WalletError, walletLedgerOptions, walletOptions } from "../lib/wallet-queries";
@@ -33,7 +34,7 @@ export function WalletDetail({ id }: { id: string }) {
             <p role="alert">Unable to load ledger entries.</p>
             <Button variant="outline" onClick={() => void (ledger.isFetchNextPageError ? ledger.fetchNextPage() : ledger.refetch())}>Try again</Button>
           </div>}
-          {ledger.isSuccess && entries.length === 0 && <p>No ledger entries yet.</p>}
+          {ledger.isSuccess && entries.length === 0 && <EmptyState title="No ledger entries yet" description="Completed activity for this wallet will appear here." />}
           {entries.length > 0 && (
             <ul className="divide-y rounded-lg border">
               {entries.map((entry) => (

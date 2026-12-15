@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { authSessionOptions } from "@/features/auth/lib/auth-session";
 import { myWalletOptions } from "@/features/wallets/lib/wallet-queries";
 import { formatNaira } from "@/features/wallets/lib/wallet-schema";
@@ -27,9 +28,11 @@ export function LiveTransferView() {
       ) : wallet.data?.status === "ACTIVE" && userId ? (
         <LiveTransferForm key={userId} userId={userId} walletId={wallet.data.id} />
       ) : (
-        <p>{wallet.data ? "An active wallet is required to send money." : "Create an NGN wallet to send money."}{" "}
-          <Link href="/wallets" className="text-primary underline">Open Wallets</Link>
-        </p>
+        <EmptyState
+          title={wallet.data ? "An active wallet is required" : "No wallet yet"}
+          description={wallet.data ? "Check your wallet status before sending money." : "Create an NGN wallet to start sending money."}
+          action={<Link href="/wallets" className={buttonVariants({ variant: "outline" })}>Open Wallets</Link>}
+        />
       )}
 
       <section className="space-y-3" aria-labelledby="transfer-history">
@@ -39,7 +42,7 @@ export function LiveTransferView() {
           <p role="alert">Unable to load transfers.</p>
           <Button variant="outline" onClick={() => void (transfers.isFetchNextPageError ? transfers.fetchNextPage() : transfers.refetch())}>Try again</Button>
         </div>}
-        {transfers.isSuccess && entries.length === 0 && <p>No wallet transfers yet.</p>}
+        {transfers.isSuccess && entries.length === 0 && <EmptyState title="No wallet transfers yet" description="Transfers between OpenPay wallets will appear here." />}
         {entries.length > 0 && (
           <ul className="divide-y rounded-lg border">
             {entries.map((entry) => (
