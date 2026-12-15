@@ -30,7 +30,7 @@ Set these variables on the Next.js server:
 | Variable | Purpose |
 | --- | --- |
 | `OPENPAY_API_URL` | Origin of the NestJS API. Set it at build time for the registration rewrite and at runtime for login, session, and logout handlers. |
-| `OPENPAY_APP_ORIGIN` | Exact public HTTPS origin of the frontend, with no trailing slash. Used to validate the Origin header on session requests. |
+| `OPENPAY_APP_ORIGIN` | Exact public HTTPS origin of the frontend, with no trailing slash. Used to validate the Origin header on production session requests. Development uses the current frontend origin. |
 | `OPENPAY_SESSION_REDIS_URL` | Shared Redis connection URL for all frontend replicas. Use a private, access-controlled Redis deployment with TLS and a session-only ACL. |
 
 Serve the frontend over HTTPS. The production session cookie uses the `__Host-` prefix, HttpOnly, Secure, and SameSite=Lax. Next.js holds backend tokens in Redis for an absolute maximum of seven days. Use a Redis deployment that prevents loss or rollback of acknowledged session writes during failover. If rotation times out or its outcome is uncertain, that session requires signing in again. The auth routes send `Cache-Control: no-store`; configure the deployment proxy to preserve it.

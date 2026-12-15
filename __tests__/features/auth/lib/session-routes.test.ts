@@ -137,3 +137,21 @@ it("requires a same-origin request with an active session for all-device logout"
   expect((await endAllSessions(request())).status).toBe(401);
   expect(authUpstream).not.toHaveBeenCalled();
 });
+
+it("accepts localhost even when the production frontend origin is configured", async () => {
+  const env = jest.replaceProperty(process, "env", {
+    ...process.env,
+    OPENPAY_APP_ORIGIN: "https://openpay-fintech.netlify.app",
+  });
+  try {
+    const response = await currentSession(new NextRequest(`${origin}/api/v1/auth/session`, {
+      method: "POST",
+      headers: { origin },
+    }));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toBeNull();
+    expect(authUpstream).not.toHaveBeenCalled();
+  } finally {
+    env.restore();
+  }
+});

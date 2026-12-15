@@ -1,15 +1,17 @@
 "use client";
 
 import { useEffect, type ReactNode } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useMutationState, useQuery } from "@tanstack/react-query";
 
+import { SessionLoader } from "@/components/layout/SessionLoader";
 import { Button } from "@/components/ui/button";
 import { authSessionOptions } from "@/features/auth/lib/auth-session";
 import { logoutMutationKey } from "@/features/auth/hooks/use-logout";
 
 export function AppAuthGate({ children }: { children: ReactNode }) {
   const router = useRouter();
+  const pathname = usePathname();
   const session = useQuery(authSessionOptions);
   const logoutStatus = useMutationState({
     filters: { mutationKey: logoutMutationKey, exact: true },
@@ -20,7 +22,7 @@ export function AppAuthGate({ children }: { children: ReactNode }) {
     if (session.isSuccess && session.data === null) router.replace("/login");
   }, [router, session.data, session.isSuccess]);
 
-  if (session.isPending) return <p role="status">Checking your session…</p>;
+  if (session.isPending) return <SessionLoader dashboard={pathname === "/"} />;
   if (session.isError) {
     return (
       <div className="space-y-3 p-4">

@@ -6,6 +6,7 @@ export const authSessionOptions = queryOptions({
   queryFn: async ({ signal }) => {
     const response = await fetch("/api/v1/auth/session", {
       method: "POST",
+      credentials: "include",
       cache: "no-store",
       signal: AbortSignal.any([signal, AbortSignal.timeout(25_000)]),
     });

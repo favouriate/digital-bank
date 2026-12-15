@@ -10,6 +10,7 @@ import { EmptyState } from "@/components/ui/empty-state";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SuccessScreen } from "@/components/ui/success-screen";
 import { authSessionOptions } from "@/features/auth/lib/auth-session";
 import { myWalletOptions } from "@/features/wallets/lib/wallet-queries";
 import { formatNaira } from "@/features/wallets/lib/wallet-schema";
@@ -91,6 +92,7 @@ export function FundingView() {
 }
 
 export function FundingStatusView({ reference }: { reference: string }) {
+  const router = useRouter();
   const client = useQueryClient();
   const userId = useQuery(authSessionOptions).data?.user.id;
   const status = useQuery(fundingStatusOptions(userId, reference));
@@ -106,6 +108,37 @@ export function FundingStatusView({ reference }: { reference: string }) {
       void client.invalidateQueries({ queryKey: ["wallets", userId] });
     }
   }, [client, userId, state]);
+
+  const dashboard = useMutation({
+    retry: false,
+    mutationFn: async () => {
+      if (!userId) throw new Error("Sign in again to check your balance.");
+      const walletQuery = myWalletOptions(userId);
+      await client.invalidateQueries({
+        queryKey: walletQuery.queryKey,
+        exact: true,
+        refetchType: "none",
+      });
+      const wallet = await client.fetchQuery(walletQuery);
+      if (!wallet || client.getQueryData(authSessionOptions.queryKey)?.user.id !== userId) {
+        throw new Error("Unable to verify the wallet balance.");
+      }
+    },
+    onSuccess: () => router.replace("/dashboard"),
+  });
+
+  if (state === "COMPLETED") {
+    return (
+      <SuccessScreen
+        title="Successful"
+        description="Your wallet has been funded successfully."
+        actionLabel="Back to Dashboard"
+        onAction={() => dashboard.mutate()}
+        pending={dashboard.isPending}
+        error={dashboard.isError ? "Funding succeeded, but we couldn’t refresh your balance. Please try again." : undefined}
+      />
+    );
+  }
 
   return (
     <section className="space-y-4">

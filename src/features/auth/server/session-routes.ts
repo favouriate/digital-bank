@@ -26,11 +26,14 @@ function clearCookie(response: NextResponse) {
 }
 
 export function allowedOrigin(request: NextRequest) {
+  const origin = request.headers.get("origin");
+  if (!production) return origin === request.nextUrl.origin;
+
   const configured = process.env.OPENPAY_APP_ORIGIN?.trim();
-  if (production && (!configured || new URL(configured).protocol !== "https:" || new URL(configured).origin !== configured)) {
+  if (!configured || new URL(configured).protocol !== "https:" || new URL(configured).origin !== configured) {
     throw new Error("OPENPAY_APP_ORIGIN must be the public HTTPS origin.");
   }
-  return request.headers.get("origin") === (configured || request.nextUrl.origin);
+  return origin === configured;
 }
 
 function unavailable() {
