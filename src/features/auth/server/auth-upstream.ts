@@ -8,7 +8,7 @@ export const upstreamSessionSchema = z.object({
   tokens: tokensSchema,
 });
 
-export function authUpstream(action: "login" | "refresh" | "logout" | "logout-all" | "me", body?: object, token?: string) {
+export function authUpstream(action: "register" | "login" | "refresh" | "logout" | "logout-all" | "me", body?: object, token?: string) {
   return openPayFetch(`/v1/auth/${action}`, action === "me" ? "GET" : "POST", body, token);
 }
 

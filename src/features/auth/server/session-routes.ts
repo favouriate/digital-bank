@@ -36,6 +36,30 @@ export function allowedOrigin(request: NextRequest) {
   return origin === configured;
 }
 
+const registrationBody = z.strictObject({
+  email: z.email().max(255),
+  password: z.string().min(8).max(72),
+  firstName: z.string().trim().min(1).max(100),
+  lastName: z.string().trim().min(1).max(100),
+});
+
+export async function registerAccount(request: NextRequest) {
+  try {
+    if (!allowedOrigin(request)) return json({}, 403);
+    const parsed = registrationBody.safeParse(await request.json().catch(() => null));
+    if (!parsed.success) return json({}, 400);
+
+    const response = await authUpstream("register", parsed.data);
+    if (!response.ok) {
+      return json({}, [400, 409, 429].includes(response.status) ? response.status : 503);
+    }
+
+    return json(authUserSchema.parse(await response.json()), 201);
+  } catch {
+    return unavailable();
+  }
+}
+
 function unavailable() {
   return json({ message: "Authentication is temporarily unavailable." }, 503);
 }

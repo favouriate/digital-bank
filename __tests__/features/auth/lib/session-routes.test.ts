@@ -2,7 +2,7 @@
 
 import { NextRequest } from "next/server";
 import { authUpstream } from "@/features/auth/server/auth-upstream";
-import { currentSession, endAllSessions, endSession, startSession } from "@/features/auth/server/session-routes";
+import { currentSession, endAllSessions, endSession, registerAccount, startSession } from "@/features/auth/server/session-routes";
 import { changeSession, claimSession, createSession, readSession } from "@/features/auth/server/session-store";
 
 jest.mock("@/features/auth/server/auth-upstream", () => ({
@@ -141,7 +141,7 @@ it("requires a same-origin request with an active session for all-device logout"
 it("accepts localhost even when the production frontend origin is configured", async () => {
   const env = jest.replaceProperty(process, "env", {
     ...process.env,
-    OPENPAY_APP_ORIGIN: "https://openpay-fintech.netlify.app",
+    OPENPAY_APP_ORIGIN: "https://frontend.example.test",
   });
   try {
     const response = await currentSession(new NextRequest(`${origin}/api/v1/auth/session`, {
@@ -154,4 +154,45 @@ it("accepts localhost even when the production frontend origin is configured", a
   } finally {
     env.restore();
   }
+});
+
+const registration = {
+  firstName: user.firstName,
+  lastName: user.lastName,
+  email: user.email,
+  password: "Example1!",
+};
+
+function registrationRequest(requestOrigin = origin, body: object = registration) {
+  return new NextRequest(`${origin}/api/v1/auth/register`, {
+    method: "POST",
+    headers: { origin: requestOrigin, "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+}
+
+it("forwards valid registration and returns only the public user", async () => {
+  jest.mocked(authUpstream).mockResolvedValue(Response.json({ ...user, tokens }, { status: 201 }));
+
+  const response = await registerAccount(registrationRequest());
+
+  expect(authUpstream).toHaveBeenCalledWith("register", registration);
+  expect(response.status).toBe(201);
+  expect(response.headers.get("cache-control")).toBe("no-store");
+  expect(await response.json()).toEqual(user);
+});
+
+it("blocks cross-origin registrations and malformed bodies", async () => {
+  expect((await registerAccount(registrationRequest("https://other.example.test"))).status).toBe(403);
+  expect((await registerAccount(registrationRequest(origin, {}))).status).toBe(400);
+  expect(authUpstream).not.toHaveBeenCalled();
+});
+
+it("keeps the duplicate registration status and drops upstream error details", async () => {
+  jest.mocked(authUpstream).mockResolvedValue(Response.json({ internal: "details" }, { status: 409 }));
+
+  const response = await registerAccount(registrationRequest());
+
+  expect(response.status).toBe(409);
+  expect(await response.json()).toEqual({});
 });

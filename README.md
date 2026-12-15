@@ -29,7 +29,7 @@ Set these variables on the Next.js server:
 
 | Variable | Purpose |
 | --- | --- |
-| `OPENPAY_API_URL` | Origin of the NestJS API. Set it at build time for the registration rewrite and at runtime for login, session, and logout handlers. |
+| `OPENPAY_API_URL` | Origin of the NestJS API. Set it for the Next.js server functions at runtime. |
 | `OPENPAY_APP_ORIGIN` | Exact public HTTPS origin of the frontend, with no trailing slash. Used to validate the Origin header on production session requests. Development uses the current frontend origin. |
 | `OPENPAY_SESSION_REDIS_URL` | Shared Redis connection URL for all frontend replicas. Use a private, access-controlled Redis deployment with TLS and a session-only ACL. |
 
