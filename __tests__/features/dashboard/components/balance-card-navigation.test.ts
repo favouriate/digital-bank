@@ -37,3 +37,25 @@ it("offers Transactions instead of More, without wallet navigation or changing o
     expect(mockPush).toHaveBeenCalledWith("/transfers");
   } finally { client.clear(); }
 });
+
+it("shows zero with the wallet creation link when the API returns no wallet", () => {
+  const client = new QueryClient({ defaultOptions: { queries: { staleTime: Infinity } } });
+  client.setQueryData(authSessionOptions.queryKey, () => ({
+    user: { id: "test-user", firstName: "Test", name: "Test User", initials: "TU", avatarUrl: null },
+    expiresAt: Date.now() + 60_000,
+  }));
+  client.setQueryData(myWalletOptions("test-user").queryKey, null);
+
+  const view = render(createElement(QueryClientProvider, { client }, createElement(TotalBalanceCard, {
+    balanceVisible: true,
+    onToggleVisibility: jest.fn(),
+  })));
+
+  try {
+    expect(view.getByText("₦0.0000")).toBeInTheDocument();
+    expect(view.getByRole("link", { name: "Create an NGN wallet" })).toHaveAttribute("href", "/wallets");
+  } finally {
+    view.unmount();
+    client.clear();
+  }
+});

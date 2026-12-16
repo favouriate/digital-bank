@@ -24,7 +24,7 @@ export function TotalBalanceCard({
   const session = useQuery(authSessionOptions);
   const userId = session.isSuccess ? session.data?.user.id : undefined;
   const wallet = useQuery(myWalletOptions(userId));
-  const balance = userId && wallet.isSuccess ? wallet.data?.balance : undefined;
+  const balance = userId && wallet.isSuccess ? (wallet.data?.balance ?? "0.0000") : undefined;
   const gradientControlClassName =
     "text-balance-foreground hover:bg-balance-foreground/10 hover:text-balance-foreground focus-visible:ring-balance-foreground/80 focus-visible:ring-offset-0";
 
@@ -68,16 +68,19 @@ export function TotalBalanceCard({
                     Try again
                   </Button>
                 </>
-              ) : !userId || wallet.isPending ? (
-                <p role="status" className="text-sm">Loading wallet balance…</p>
               ) : balance === undefined ? (
-                <Link href="/wallets" className="text-sm underline underline-offset-4">
-                  Create an NGN wallet
-                </Link>
+                <p role="status" className="text-sm">Loading wallet balance…</p>
               ) : (
-                <p className="text-financial-lg font-semibold tracking-tight wrap-break-word lg:text-financial-xl">
-                  {balanceVisible ? formatNaira(balance) : "••••••"}
-                </p>
+                <>
+                  <p className="text-financial-lg font-semibold tracking-tight wrap-break-word lg:text-financial-xl">
+                    {balanceVisible ? formatNaira(balance) : "••••••"}
+                  </p>
+                  {wallet.data === null && (
+                    <Link href="/wallets" className="text-sm underline underline-offset-4">
+                      Create an NGN wallet
+                    </Link>
+                  )}
+                </>
               )}
             </div>
           </div>
